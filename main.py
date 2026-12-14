@@ -17,6 +17,7 @@ ENTRY = (
 )
 DEFAULT_OUTPUT_PATH = "/output/entry.txt"
 MAX_WORDS = 119
+MIN_WORDS = 40
 
 
 def validate_entry(text):
@@ -26,8 +27,14 @@ def validate_entry(text):
         raise ValueError("entry must not have leading or trailing whitespace")
     if "\n" in text or "\r" in text:
         raise ValueError("entry must be a single line")
+    if "\t" in text or "  " in text:
+        raise ValueError("entry must use single spaces only")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("entry must not contain control characters")
     words = len(text.split())
-    if words > MAX_WORDS:
+    if words < MIN_WORDS:
+        raise ValueError(f"entry must be at least {MIN_WORDS} words, got {words}")
+    if words >= 120 or words > MAX_WORDS:
         raise ValueError(f"entry must be under 120 words, got {words}")
     return text
 
@@ -52,9 +59,11 @@ def main(argv=None):
     except Exception as exc:
         print(f"error: failed to write entry to {args.output}: {exc}", file=sys.stderr)
         return 1
+    words = len(text.split())
     print(
-        f"wrote {len(text.split())} words, {len(text)} characters "
-        f"({len(text.encode('utf-8'))} bytes) to {args.output}"
+        f"wrote {words}/{MAX_WORDS} words ({120 - words} under the 120-word limit), "
+        f"{len(text)} characters ({len(text.encode('utf-8'))} bytes), "
+        f"1 line, to {args.output}"
     )
     return 0
 
